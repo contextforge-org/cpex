@@ -272,6 +272,10 @@ impl PyPolicyEngine {
 
         let inner = Arc::new(PolicyEngine::default());
         cpex::host::install_host_defaults(&inner, allow_private_destinations);
+        inner.register_factory(
+            cpex::ISOLATED_VENV_KIND,
+            Box::new(cpex::IsolatedVenvFactory),
+        );
         inner
             .load_config_yaml(&yaml)
             .map_err(plugin_error_to_pyerr)?;

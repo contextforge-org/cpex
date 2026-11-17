@@ -35,7 +35,7 @@ ppe = { workspace = true }
 
 # The CPEX facade: the builtin extension set, the HTTP transport and the host
 # wiring shared with cpex-ffi (`cpex::host`).
-cpex = { workspace = true }
+cpex = { workspace = true, features = ["python-host"] }
 
 serde = { workspace = true }
 serde_json = { workspace = true }
