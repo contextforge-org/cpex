@@ -150,6 +150,9 @@ class PluginViolationError(Exception):
         denial_outcome (DenialOutcome | None): immutable framework-generated
             safe snapshot of the denying control. ``None`` for errors raised
             directly by plugins or callers.
+        detections (list[str] | None): the denying result's ``PluginResult.detections``,
+            carried to its execution record. ``None`` for errors raised directly by
+            plugins or callers.
     """
 
     def __init__(self, message: str, violation: PluginViolation | None = None):
@@ -171,6 +174,7 @@ class PluginViolationError(Exception):
         self.violation = violation
         self.executions: list[ControlExecutionRecord] | None = None
         self.denial_outcome: DenialOutcome | None = None
+        self.detections: list[str] | None = None
         self._denial_metadata: Optional[dict[str, DenialMetadataValue]] = None
         super().__init__(self.message)
 
@@ -180,10 +184,12 @@ class PluginViolationError(Exception):
         message: str,
         violation: PluginViolation | None,
         denial_metadata: Optional[Mapping[str, Any]],
+        detections: Optional[list[str]] = None,
     ) -> "PluginViolationError":
         """Create the exception used only for a result denied by the executor."""
         error = cls(message, violation)
         error._denial_metadata = sanitize_denial_metadata(denial_metadata)
+        error.detections = detections
         return error
 
     def attach_denial_outcome(self, execution: ControlExecutionRecord) -> None:

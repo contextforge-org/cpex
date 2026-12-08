@@ -102,7 +102,9 @@ def test_map_and_key_bounds():
 
 
 def test_snapshot_field_parity_and_explicit_projection():
-    expected = set(ControlExecutionRecord.model_fields) - {"reason", "config_keys"}
+    # detections are plugin-reported telemetry for the execution record, not part of the
+    # denial returned to callers.
+    expected = set(ControlExecutionRecord.model_fields) - {"reason", "config_keys", "detections"}
     assert {field.name for field in fields(DenialExecutionRecord)} == expected
     execution = record()
     snapshot = DenialExecutionRecord.from_execution(execution)

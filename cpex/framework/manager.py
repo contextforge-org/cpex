@@ -73,6 +73,7 @@ from cpex.framework.models import (
     PluginPayload,
     PluginResult,
     _collect_config_keys,
+    _collect_detections,
     _truncate,
     _truncate_opt,
 )
@@ -159,12 +160,14 @@ def _make_execution_record(
     extensions_modified: bool = False,
     reason: Optional[str] = None,
     error_code: Optional[str] = None,
+    detections: Optional[list[str]] = None,
 ) -> "ControlExecutionRecord":
     """Build a ``ControlExecutionRecord`` from trusted ``PluginRef`` state.
 
     All identity fields are sourced from ``hook_ref.plugin_ref`` — never from
     plugin-returned data.  Centralising construction here prevents the field-
-    drift that caused the original ``matched=None`` inconsistency.
+    drift that caused the original ``matched=None`` inconsistency. The
+    plugin-reported ``detections`` are validated and bounded here.
     """
     trusted = hook_ref.plugin_ref.trusted_config
     return ControlExecutionRecord(
@@ -184,6 +187,7 @@ def _make_execution_record(
         reason=reason,
         error_code=error_code,
         config_keys=_collect_config_keys(trusted.config),
+        detections=_collect_detections(detections),
     )
 
 
@@ -468,6 +472,7 @@ class PluginExecutor:
                         applied=True,
                         reason=_truncate_opt(_pve.violation.reason if _pve.violation else str(_pve)),
                         error_code=_truncate(_pve.violation.code) if _pve.violation else "plugin_violation",
+                        detections=_pve.detections,
                     )
                     executions.append(denial_record)
                     for task in concurrent_tasks:
@@ -497,6 +502,7 @@ class PluginExecutor:
                         applied=_concurrent_denied,
                         reason=_truncate_opt(result.violation.reason if result.violation else None),
                         error_code=_truncate(result.violation.code) if result.violation else None,
+                        detections=result.detections,
                     )
                 )
                 if not result.continue_processing:
@@ -736,6 +742,7 @@ class PluginExecutor:
                         applied=True,
                         reason=_truncate_opt(_pve.violation.reason if _pve.violation else str(_pve)),
                         error_code=_truncate(_pve.violation.code) if _pve.violation else "plugin_violation",
+                        detections=_pve.detections,
                     )
                     executions.append(denial_record)
                     _pve.executions = list(executions)
@@ -849,6 +856,7 @@ class PluginExecutor:
                         extensions_modified=extensions_modified,
                         reason=rec_reason,
                         error_code=rec_error_code,
+                        detections=result.detections,
                     )
                 )
 
@@ -1251,11 +1259,13 @@ class PluginExecutor:
                                 f"{hook_ref.name} blocked by plugin {plugin_name}: {violation_code} - {violation_reason} ({violation_desc})",
                                 result.violation,
                                 result.denial_metadata,
+                                result.detections,
                             )
                         raise PluginViolationError._from_framework_denial(
                             f"{hook_ref.name} blocked by plugin",
                             None,
                             result.denial_metadata,
+                            result.detections,
                         )
                     return PluginResult(
                         continue_processing=False,
@@ -1263,6 +1273,7 @@ class PluginExecutor:
                         violation=result.violation,
                         metadata=combined_metadata,
                         denial_metadata=result.denial_metadata,
+                        detections=result.detections,
                     )
                 if hook_ref.plugin_ref.mode in (PluginMode.AUDIT, PluginMode.TRANSFORM):
                     mode_label = hook_ref.plugin_ref.mode.value
@@ -1293,6 +1304,7 @@ class PluginExecutor:
                         modified_payload=forwarded_payload,
                         violation=None,
                         metadata=combined_metadata,
+                        detections=result.detections,
                     )
             return result
         except asyncio.TimeoutError as exc:
