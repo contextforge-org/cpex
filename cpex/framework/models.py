@@ -1703,6 +1703,32 @@ def _collect_config_keys(config: Optional[dict[str, Any]]) -> list[str]:
     return [_truncate(k) for k in list(config.keys())[:_MAX_CONFIG_KEYS]]
 
 
+#: Maximum number of detection codes per record.
+_MAX_DETECTIONS: int = 32
+
+#: A detection is a short subtype code such as ``hap`` or ``aws_access_key_id``.
+_DETECTION_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+
+
+def _collect_detections(detections: Any) -> list[str]:
+    """Return the distinct, valid detection codes in *detections*, sorted and bounded.
+
+    Plugin-supplied, so only the first ``_MAX_DETECTIONS * 4`` items are inspected and any
+    item that is not a short code is dropped rather than truncated: a detection names a kind
+    of finding, never matched content.
+
+    Examples:
+        >>> _collect_detections(["violence", "hap", "hap", "bad value", 7])
+        ['hap', 'violence']
+        >>> _collect_detections(None)
+        []
+    """
+    if not isinstance(detections, (list, tuple)):
+        return []
+    valid = {d for d in detections[: _MAX_DETECTIONS * 4] if isinstance(d, str) and _DETECTION_RE.fullmatch(d)}
+    return sorted(valid)[:_MAX_DETECTIONS]
+
+
 class ControlExecutionStatus(StrEnum):
     """Execution health of a single control invocation.
 
@@ -1818,6 +1844,10 @@ class ControlExecutionRecord(BaseModel):
 
     config_keys: list[str] = Field(default_factory=list)
     """Config key *names* from the plugin's trusted config. Values are never included."""
+
+    detections: list[str] = Field(default_factory=list)
+    """Subtype codes the plugin reported in ``PluginResult.detections`` (e.g. ``["hap", "violence"]``),
+    validated, distinct, sorted and bounded to ``_MAX_DETECTIONS``. Never matched content."""
 
 
 class PluginErrorModel(BaseModel):
@@ -1992,6 +2022,10 @@ class PluginResult(BaseModel, Generic[T]):
                 to await them and collect any errors. This field is excluded from model serialization.
             http_headers (Optional[dict[str, str]]): HTTP headers to include in successful responses.
             retry_delay_ms (int): Milliseconds the gateway should wait before retrying the tool call.
+            detections (Optional[list[str]]): Subtype codes of what the control found, such as
+                ``["hap", "violence"]`` or ``["aws_access_key_id"]``. Codes only, never matched
+                content: anything other than 1–64 letters, digits, dots, underscores or hyphens
+                is dropped, and the execution record keeps at most 32 distinct codes.
             executions (list[ControlExecutionRecord]): Structured execution records, one per
                 *evaluated* control during this invocation. Disabled, skipped (condition unmet),
                 and cancelled concurrent siblings produce no record in 0.1.x (see
@@ -2036,6 +2070,7 @@ class PluginResult(BaseModel, Generic[T]):
     background_tasks: list[asyncio.Task] = Field(default_factory=list, exclude=True)
     http_headers: Optional[dict[str, str]] = None
     retry_delay_ms: int = 0
+    detections: Optional[list[str]] = None
     executions: list[ControlExecutionRecord] = Field(default_factory=list)
     """Structured execution records — one per plugin evaluated.
     Always present; empty when no plugins ran for the given hook."""

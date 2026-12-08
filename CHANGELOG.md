@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added `PluginResult.detections`, the subtype codes a control found (such as `hap` or
+  `aws_access_key_id`). The manager copies them, validated and bounded, onto
+  `ControlExecutionRecord.detections`, including when violations are raised as exceptions.
+
 ## [0.1.4] - 2026-09-17
 
 ### Added

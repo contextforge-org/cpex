@@ -873,3 +873,131 @@ async def test_executions_on_violation_exception_list_is_independent_copy():
 
     await manager.shutdown()
     PluginManager.reset()
+
+
+# ---------------------------------------------------------------------------
+# Plugin-reported detections on execution records
+# ---------------------------------------------------------------------------
+
+
+def test_collect_detections_keeps_distinct_valid_codes_sorted():
+    from cpex.framework.models import _MAX_DETECTIONS, _collect_detections
+
+    assert _collect_detections(["violence", "hap", "hap"]) == ["hap", "violence"]
+    # Matched content or anything that is not a short code is dropped, not truncated.
+    assert _collect_detections(["aws_access_key_id", "AKIA EXAMPLE", "a,b", "x\n", "", 7, None]) == [
+        "aws_access_key_id"
+    ]
+    assert _collect_detections(["x" * 65]) == []
+    assert _collect_detections(None) == []
+    assert _collect_detections("hap") == []
+    assert len(_collect_detections([f"type_{i:03d}" for i in range(200)])) == _MAX_DETECTIONS
+
+
+async def _invoke_single_plugin(result: PluginResult, mode: PluginMode, *, violations_as_exceptions: bool = False):
+    """Run one plugin that returns *result* on prompt_pre_fetch; return (hook result, raised error)."""
+    from unittest.mock import patch
+
+    from cpex.framework import Plugin, PluginConfig
+    from cpex.framework.base import HookRef
+    from cpex.framework.errors import PluginViolationError
+    from cpex.framework.registry import PluginRef
+
+    class FixedResultPlugin(Plugin):
+        async def prompt_pre_fetch(self, payload, context):
+            return result
+
+    manager = PluginManager("./tests/unit/cpex/fixtures/configs/valid_no_plugin.yaml")
+    await manager.initialize()
+    plugin = FixedResultPlugin(
+        PluginConfig(
+            name="DetectingPlugin",
+            description="Reports detections",
+            author="Test",
+            version="1.0",
+            tags=["test"],
+            kind="FixedResultPlugin",
+            mode=mode,
+            hooks=["prompt_pre_fetch"],
+            config={},
+        )
+    )
+    hook_result, error = None, None
+    try:
+        with patch.object(manager._registry, "get_hook_refs_for_hook") as mock_get:
+            mock_get.return_value = [HookRef(PromptHookType.PROMPT_PRE_FETCH, PluginRef(plugin))]
+            try:
+                hook_result, _ = await manager.invoke_hook(
+                    PromptHookType.PROMPT_PRE_FETCH,
+                    PromptPrehookPayload(prompt_id="test", args={"user": "hello"}),
+                    global_context=GlobalContext(request_id="req-detections"),
+                    violations_as_exceptions=violations_as_exceptions,
+                )
+            except PluginViolationError as pve:
+                error = pve
+    finally:
+        await manager.shutdown()
+        PluginManager.reset()
+    return hook_result, error
+
+
+@pytest.mark.asyncio
+async def test_executions_record_carries_detections_on_allow():
+    """A control that only reports (e.g. warn or redact) still records what it found."""
+    hook_result, _ = await _invoke_single_plugin(
+        PluginResult(continue_processing=True, detections=["violence", "hap", "bad value"]), PluginMode.SEQUENTIAL
+    )
+
+    assert hook_result.continue_processing
+    assert hook_result.executions[0].detections == ["hap", "violence"]
+
+
+@pytest.mark.asyncio
+async def test_executions_record_carries_detections_on_deny():
+    from cpex.framework import PluginViolation
+
+    denied = PluginResult(
+        continue_processing=False,
+        violation=PluginViolation(reason="Blocked", description="d", code="BLOCKED"),
+        detections=["aws_access_key_id"],
+    )
+
+    hook_result, _ = await _invoke_single_plugin(denied, PluginMode.SEQUENTIAL)
+
+    assert not hook_result.continue_processing
+    assert hook_result.executions[0].detections == ["aws_access_key_id"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", [PluginMode.SEQUENTIAL, PluginMode.CONCURRENT])
+async def test_executions_on_violation_exception_carries_detections(mode):
+    from cpex.framework import PluginViolation
+
+    denied = PluginResult(
+        continue_processing=False,
+        violation=PluginViolation(reason="Blocked", description="d", code="BLOCKED"),
+        detections=["hap"],
+    )
+
+    _, error = await _invoke_single_plugin(denied, mode, violations_as_exceptions=True)
+
+    assert error is not None
+    assert error.executions[-1].detections == ["hap"]
+
+
+@pytest.mark.asyncio
+async def test_executions_audit_record_carries_detections():
+    """AUDIT plugins cannot halt the pipeline, but what they found is still recorded."""
+    hook_result, _ = await _invoke_single_plugin(
+        PluginResult(continue_processing=False, detections=["profanity"]), PluginMode.AUDIT
+    )
+
+    assert hook_result.continue_processing
+    assert hook_result.executions[0].detections == ["profanity"]
+
+
+@pytest.mark.asyncio
+async def test_executions_record_without_detections_is_empty():
+    hook_result, _ = await _invoke_single_plugin(PluginResult(continue_processing=True), PluginMode.SEQUENTIAL)
+
+    assert hook_result.executions[0].detections == []
