@@ -62,7 +62,8 @@ jobs:
         with:
           fetch-depth: 1
       - name: Install cargo-machete
-        run: cargo install cargo-machete --locked
+        # 0.10.x needs a newer rustc than the runner provides (path_is_empty).
+        run: cargo install cargo-machete --version 0.9.2 --locked
       - run: cargo machete
 
   test:
