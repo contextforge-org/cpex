@@ -35,6 +35,10 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      # Hugo >= 0.171 no longer bundles libsass; css.Sass needs Dart Sass.
+      - name: Install Dart Sass
+        run: sudo snap install dart-sass
+
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
