@@ -15,16 +15,23 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-11-09
+## [0.4.0] - 2026-12-10
+
+### Added
+
+- Bundle Basic authentication, Kubernetes TokenReview and SubjectAccessReview, OAuth introspection and HTTP metadata fetching. JWT identity supports OIDC discovery.
+- Go CMF resources carry titles and icons; prompt results carry descriptions. Legacy Python prompt plugins preserve and can edit descriptions.
 
 ### Changed
 
-- Upgrade the engine to PPE 0.6.0 with an explicit RustCrypto backend.
+- Upgrade the engine to PPE 0.8.0 with an explicit RustCrypto backend.
 - Preserve inbound identity headers in Python and Go bindings and thread request context through fused identity calls.
 - **Breaking:** CIBA plugins require `store: { kind: memory }` or an explicit Valkey store. JWT credential extraction uses location-independent denial codes.
 - **Breaking:** conversation history contains CMF messages; Go uses `[]Message`. FFI ABI is now 4; rebuild the Go module and native library together.
 - Go HTTP extensions carry query strings and normalized client addresses; identities carry verified DPoP key bindings. Serialized queries are redacted and must be restored from the original request between hooks.
 - The legacy Python worker rejects unsupported query, LLM-request and acquired-metadata access rather than dropping it. Rate-limit hook dispatch and nonserialized LLM-request/acquired-metadata inputs require a Rust host.
+- **Breaking:** ordinary APL plugin capability grants apply to the request or response half where the plugin runs. Opposite-half client/workload predicates need host baseline grants. Credential-header assertions require `allow_credential_target: true`, and file secrets confined by `base_dir` require relative symlinks.
+- Direct binding dispatch of typed metadata, revocation and LLM rate-limit hooks is rejected; APL performs metadata and revocation dispatch internally.
 - PPE now accepts enabled audit sinks alongside policy routes. Reference sinks require explicit output destinations and remain outside the bundled set.
 
 ### Fixed
@@ -33,7 +40,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Security
 
-- Update `ctutils`, `rustls-webpki` and `webpki-roots` to patched versions. The separate Biscuit dependency still resolves vulnerable `crypto-bigint` 0.5.5 (RUSTSEC-2026-0387); release audit remains blocked pending an upstream-compatible fix.
+- Update `ctutils`, `rustls-webpki`, `webpki-roots`, `serde_json` and `url` to patched versions; replace yanked `pin-project-lite` with 0.2.19. The separate Biscuit dependency still resolves vulnerable `crypto-bigint` 0.5.5 (RUSTSEC-2026-0387); the same dependency path retains `curve25519-dalek` 4.1.3 (RUSTSEC-2026-0620). Release audit also reports unmaintained runtime `chrono` and `chrono-tz`; no new advisory waiver is added.
 
 ## [0.3.1] - 2026-10-15
 

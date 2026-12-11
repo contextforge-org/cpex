@@ -1,11 +1,15 @@
 {
-  "description": "Plugin kinds, PDP kinds, session store kinds, secret provider kinds and hook names that the CPEX bindings (C FFI and Python wheel) expose after installing builtins. A new PPE builtin is one edit here. Kinds listed under absent_plugin_kinds must not resolve.",
+  "description": "Builtin kinds and registered hook names in PPE 0.8.0 after CPEX installs builtins. Direct binding dispatch of typed metadata, revocation and rate-limit hooks requires a Rust host; APL can dispatch metadata and revocation internally. Kinds under absent_plugin_kinds must not resolve.",
   "plugin_kinds": [
     "delegator/oauth",
     "delegator/vault",
     "elicitation/ciba",
     "identity/api-key",
-    "identity/jwt"
+    "identity/basic",
+    "identity/jwt",
+    "identity/kubernetes-token-review",
+    "metadata/http",
+    "oauth/introspection"
   ],
   "absent_plugin_kinds": [
     "audit/logger",
@@ -15,6 +19,7 @@
   "pdp_kinds": [
     "cedar-direct",
     "cel",
+    "kubernetes-sar",
     "opa"
   ],
   "session_store_kinds": [
@@ -42,7 +47,8 @@
     ],
     "ratelimit": [
       "ratelimit.pre_identity",
-      "ratelimit.post_identity"
+      "ratelimit.post_identity",
+      "ratelimit.llm_input"
     ],
     "identity": [
       "identity.resolve"
@@ -52,6 +58,12 @@
     ],
     "elicitation": [
       "elicit"
+    ],
+    "metadata": [
+      "metadata.fetch"
+    ],
+    "revocation": [
+      "revocation.check"
     ]
   },
   "removed_hooks": [

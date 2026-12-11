@@ -96,6 +96,8 @@ func TestContentPart_RoundTripResource(t *testing.T) {
 		ResourceRequestID: "req-1",
 		URI:               "file://x",
 		Name:              "x.txt",
+		Title:             "Example file",
+		Icons:             []Icon{{Src: "https://example.org/file.png", MimeType: "image/png", Sizes: []string{"32x32"}}},
 		Description:       "a file",
 		ResourceType:      "text",
 		Content:           "body",
@@ -147,6 +149,7 @@ func TestContentPart_RoundTripPromptResult(t *testing.T) {
 	original := NewPromptResultPart(PromptResult{
 		PromptRequestID: "pr-1",
 		PromptName:      "summarize",
+		Description:     "A summary",
 		Messages: []Message{
 			NewMessage("user", NewTextPart("input")),
 			NewMessage("assistant", NewTextPart("output")),

@@ -138,10 +138,10 @@ pub fn json_value_to_pyobj<'py>(py: Python<'py>, v: &Value) -> PyResult<Bound<'p
 /// replacement. Such a name reaches no handler, so dispatching it would
 /// return an allow with no policy evaluated.
 pub fn reject_removed_hook(hook_name: &str) -> PyResult<()> {
-    if cpex::host::requires_rust_http_payload(hook_name) {
-        return Err(PyValueError::new_err(
-            "rate-limit hooks require an in-process Rust host",
-        ));
+    if cpex::host::requires_rust_payload(hook_name) {
+        return Err(PyValueError::new_err(format!(
+            "hook '{hook_name}' requires an in-process Rust host for direct dispatch",
+        )));
     }
     match cpex::host::removed_hook_replacement(hook_name) {
         Some(replacement) => Err(PyValueError::new_err(format!(

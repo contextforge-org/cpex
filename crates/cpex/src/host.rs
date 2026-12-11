@@ -178,6 +178,16 @@ pub fn requires_rust_http_payload(hook: &str) -> bool {
     matches!(hook, "ratelimit.pre_identity" | "ratelimit.post_identity")
 }
 
+/// Whether direct dispatch requires a typed carrier unavailable in the bindings.
+/// APL can still dispatch metadata fetching and revocation internally.
+pub fn requires_rust_payload(hook: &str) -> bool {
+    requires_rust_http_payload(hook)
+        || matches!(
+            hook,
+            "ratelimit.llm_input" | "metadata.fetch" | "revocation.check"
+        )
+}
+
 /// Decode binding extensions, refusing fields that cannot cross this boundary.
 pub fn extensions_input_from_value(
     value: serde_json::Value,

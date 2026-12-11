@@ -483,6 +483,7 @@ mod tests {
                 source: ResolvedSource::From(SourcePath::Secret("key".into())),
                 on_missing: OnMissing::Deny,
                 encode: None,
+                allow_credential_target: false,
                 declared_in: "global".into(),
                 level: AssertionLevel::Global,
                 overrode: None,

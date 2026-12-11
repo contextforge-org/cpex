@@ -82,7 +82,7 @@ serde_bytes = "0.11"
 chrono = { version = "0.4", features = ["serde"] }
 
 # PPE facade. Upgrade the exact pin deliberately and rerun the parity suite.
-ppe = { package = "praxis-policy", version = "=0.6.0", default-features = false, features = ["crypto-rustcrypto"] }
+ppe = { package = "praxis-policy", version = "=0.8.0", default-features = false, features = ["crypto-rustcrypto"] }
 
 # Internal workspace crates — single source of truth for their path + version
 # requirement. Members depend on these via `{ workspace = true }` so a version

@@ -272,6 +272,7 @@ type Resource struct {
 	ResourceRequestID string         `msgpack:"resource_request_id"`
 	URI               string         `msgpack:"uri"`
 	Name              string         `msgpack:"name,omitempty"`
+	Title             string         `msgpack:"title,omitempty"`
 	Description       string         `msgpack:"description,omitempty"`
 	ResourceType      string         `msgpack:"resource_type"`
 	Content           string         `msgpack:"content,omitempty"`
@@ -280,6 +281,14 @@ type Resource struct {
 	SizeBytes         *uint64        `msgpack:"size_bytes,omitempty"`
 	Annotations       map[string]any `msgpack:"annotations,omitempty"`
 	Version           string         `msgpack:"version,omitempty"`
+	Icons             []Icon         `msgpack:"icons,omitempty"`
+}
+
+// Icon describes a resource's display icon.
+type Icon struct {
+	Src      string   `msgpack:"src"`
+	MimeType string   `msgpack:"mime_type,omitempty"`
+	Sizes    []string `msgpack:"sizes,omitempty"`
 }
 
 // ResourceReference is a lightweight resource reference without content.
@@ -305,6 +314,7 @@ type PromptRequest struct {
 type PromptResult struct {
 	PromptRequestID string    `msgpack:"prompt_request_id"`
 	PromptName      string    `msgpack:"prompt_name"`
+	Description     string    `msgpack:"description,omitempty"`
 	Messages        []Message `msgpack:"messages,omitempty"`
 	Content         string    `msgpack:"content,omitempty"`
 	IsError         bool      `msgpack:"is_error,omitempty"`

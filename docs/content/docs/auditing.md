@@ -25,7 +25,7 @@ Both are off until you configure them. A plugin behaves the same either way: tur
 
 Engine settings are part of the policy document, so every surface reads them. Sinks are Rust plugins, and CPEX ships none: PPE's `audit/logger` is a reference plugin, not a builtin. A Rust host that wants it copies its source from the PPE repository into its own workspace, builds it against the `praxis-policy` facade, and registers it under a `kind` of its choosing.
 
-**Sinks and routes.** PPE 0.6.0 loads enabled hookless audit sinks beside APL `routes:` under `dispatch: policy`. Declare the sink in `plugins:` with no hooks; it observes invocations without a `run(...)` step. Reference audit loggers require an explicit `destination:` and transcript recorders require `exporters:`. CPEX does not bundle these reference plugins. Hosts on every surface can also record the `PipelineResult` returned by each call.
+**Sinks and routes.** PPE 0.8.0 loads enabled hookless audit sinks beside APL `routes:` under `dispatch: policy`. Declare the sink in `plugins:` with no hooks; it observes invocations without a `run(...)` step. Reference audit loggers require an explicit `destination:` and transcript recorders require `exporters:`. CPEX does not bundle these reference plugins. Rust `OcsfAuditConfig` now uses `output: OutputSelection` and `OcsfAuditConfig::new`; YAML still uses `destination:` or `exporters:`, with missing, conflicting and empty outputs rejected. Hosts on every surface can also record the `PipelineResult` returned by each call.
 
 ## What the engine promises
 
@@ -173,6 +173,6 @@ Grant a sink exactly the capabilities for what it records (`read_subject`, `read
 
 ## Go deeper
 
-- PPE's [auditing guide](https://github.com/praxis-proxy/policy/blob/v0.6.0/docs/content/auditing.md), the source for this page, with the full record schemas and the effect protocol for plugin authors (`perform_effect`, `begin_effect`, `complete_effect`).
+- PPE's [auditing guide](https://github.com/praxis-proxy/policy/blob/v0.8.0/docs/content/guides/auditing.md), the source for this page, with the full record schemas and the effect protocol for plugin authors (`perform_effect`, `begin_effect`, `complete_effect`).
 - [Header Assertions]({{< relref "/docs/assertions" >}}): the contract that can refuse a request after the pipeline.
 - [Configuration]({{< relref "/docs/configuration" >}}): the `secrets:` block.

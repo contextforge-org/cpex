@@ -156,6 +156,13 @@ async def test_host_managed_extension_input_is_refused(passthrough_engine, field
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("hook", ["ratelimit.pre_identity", "ratelimit.post_identity", "ratelimit.llm_input", "metadata.fetch", "revocation.check"])
+async def test_typed_internal_hooks_refuse_direct_binding_dispatch(passthrough_engine, hook):
+    with pytest.raises(ValueError, match="requires an in-process Rust host for direct dispatch"):
+        await passthrough_engine.invoke_hook(hook, {})
+
+
+@pytest.mark.asyncio
 async def test_redacted_query_cannot_replace_live_input(passthrough_engine):
     with pytest.raises(ValueError, match="original request"):
         await passthrough_engine.invoke_hook("custom.hook", {}, {"http": {"query": "[REDACTED]"}})

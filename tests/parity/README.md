@@ -1,7 +1,7 @@
 # Parity snapshots
 
 Golden decision snapshots recorded from the CPEX 0.2.3 engine, and a parity
-check that replays the same requests through CPEX 0.3.0 (PPE 0.5.0) and
+check that replays the same requests through CPEX 0.4.0 (PPE 0.8.0) and
 diffs the outcomes against them. Each scenario is a config plus an ordered
 request set. A difference fails the check unless it is listed, with its
 cause, in `intended-differences.yaml`.
@@ -301,3 +301,7 @@ dispatching hooks and projecting results into the snapshot shape. To check
 a later engine, port that file, keep the projection shape, extend the rename
 table and migrated configs if names or config shape change, and rerun the
 parity check. Moving the PPE pin requires rerunning it.
+
+## Result against PPE 0.8.0
+
+The 0.4.0 upgrade replays all 68 requests, including Valkey label read-back and determinism, against PPE 0.8.0. No additional intended differences were needed beyond the reviewed PPE 0.6.0 credential-code differences. The hook inventory includes `metadata.fetch`, `revocation.check` and `ratelimit.llm_input` as unused in the historical fixtures. Earlier results above describe the original 0.3.0 migration.

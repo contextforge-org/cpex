@@ -79,6 +79,10 @@ fn plugin_kinds_match_the_fixture() {
     let exported = set([
         cpex::JWT_KIND,
         cpex::API_KEY_KIND,
+        cpex::BASIC_KIND,
+        cpex::KUBERNETES_TOKEN_REVIEW_KIND,
+        cpex::METADATA_HTTP_KIND,
+        cpex::OAUTH_INTROSPECTION_KIND,
         cpex::OAUTH_KIND,
         cpex::VAULT_DELEGATOR_KIND,
         cpex::CIBA_KIND,

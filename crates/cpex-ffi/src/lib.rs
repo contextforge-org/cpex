@@ -359,8 +359,8 @@ fn deserialize_payload(payload_type: u8, bytes: &[u8]) -> Result<Box<dyn PluginP
 /// dispatching it would return an allow with no policy evaluated. Logs the
 /// replacement name.
 fn reject_removed_hook(name: &str, op: &str) -> Result<(), c_int> {
-    if cpex::host::requires_rust_http_payload(name) {
-        tracing::error!("{op}: rate-limit hooks require an in-process Rust host");
+    if cpex::host::requires_rust_payload(name) {
+        tracing::error!("{op}: hook '{name}' requires an in-process Rust host for direct dispatch");
         return Err(RC_INVALID_INPUT);
     }
     match cpex::host::removed_hook_replacement(name) {
@@ -2097,6 +2097,31 @@ mod tests {
 
     fn identity_bytes(value: serde_json::Value) -> Vec<u8> {
         rmp_serde::to_vec_named(&value).expect("encode identity payload")
+    }
+
+    #[test]
+    fn typed_internal_hooks_refuse_direct_binding_dispatch() {
+        let handle = build_test_engine();
+        let payload = payload_bytes("x");
+        unsafe {
+            for hook in [
+                "ratelimit.pre_identity",
+                "ratelimit.post_identity",
+                "ratelimit.llm_input",
+                "metadata.fetch",
+                "revocation.check",
+            ] {
+                assert_eq!(
+                    invoke_named(handle, hook, PAYLOAD_GENERIC, &payload),
+                    RC_INVALID_INPUT
+                );
+                assert_eq!(
+                    invoke_resolved_named(handle, &[], hook, PAYLOAD_GENERIC, &payload),
+                    RC_INVALID_INPUT
+                );
+            }
+            cpex_shutdown(handle);
+        }
     }
 
     /// A removed hook name is refused at invoke time instead of
