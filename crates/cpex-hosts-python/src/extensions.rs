@@ -475,7 +475,7 @@ mod tests {
         use ppe::praxis_policy_core::assertions::{AssertionLevel, Direction, apply};
 
         // Provenance must survive even after the wire filter drops the header.
-        let secret = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
+        let test_value = "test-only-provenance-value";
         let contract = ResolvedContract {
             headers: vec![ResolvedHeader {
                 name: "X-Request-Id".into(),
@@ -496,21 +496,21 @@ mod tests {
         };
         apply(
             &contract,
-            &[("X-Request-Id".into(), secret.into())],
+            &[("X-Request-Id".into(), test_value.into())],
             &mut ext,
             Direction::Request,
         );
         let inbound = ext.http.as_deref().unwrap();
         let mut outbound = sanitize_http(inbound);
         assert!(outbound.request_headers.is_empty());
-        outbound.set_request_header("X-Request-Id", secret);
+        outbound.set_request_header("X-Request-Id", test_value);
         let mut worker = HttpExtension::default();
-        worker.set_request_header("x-request-id", secret);
+        worker.set_request_header("x-request-id", test_value);
         worker.set_response_header("Content-Type", "application/json");
         let returned = returned_http(&worker, Some(inbound));
         for http in [outbound, returned] {
             let wire = serde_json::to_string(&http).unwrap();
-            assert!(!wire.contains(secret), "{wire}");
+            assert!(!wire.contains(test_value), "{wire}");
             assert!(wire.contains("<redacted secret.key>"), "{wire}");
         }
     }
