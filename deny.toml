@@ -5,14 +5,14 @@
 [advisories]
 unmaintained = "all"
 maximum-db-staleness = "P30D"
-# Every entry below is in a DEV-only or BUILD-time path; none ship in a
-# published library crate's runtime graph (verified via `cargo deny check
-# advisories` dependency trees). Revisit when the upstream test/build deps
-# release fixes.
+# Narrow maintenance exceptions only; vulnerability advisories remain denied.
+# See docs/plans/2026-12-10-001-ppe-0.8.0-upgrade.md for dependency paths
+# and the upstream migration required to remove these runtime dependencies.
 ignore = [
-    # --- Build-time proc-macro: biscuit-quote -> biscuit-auth ---
-    # proc-macro-error2 unmaintained; runs only at compile time, never shipped.
-    "RUSTSEC-2026-0173",
+    # PPE's public timestamps use chrono; no patched version exists.
+    "RUSTSEC-2026-0543",
+    # CEL and Regorus use chrono-tz; no patched version exists.
+    "RUSTSEC-2026-0555",
 ]
 
 [licenses]

@@ -144,8 +144,8 @@ lint-fix:
 # crates, so this is not part of the blocking `lint` gate.
 .PHONY: machete
 machete:
-	@command -v cargo-machete >/dev/null 2>&1 || $(CARGO) install cargo-machete --locked
-	@cargo machete || true
+	@command -v cargo-machete >/dev/null 2>&1 || $(CARGO) install cargo-machete --version 0.9.2 --locked
+	@cargo machete crates bindings builtins examples tests/parity/harness || true
 
 # =============================================================================
 # Test

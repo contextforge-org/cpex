@@ -9,7 +9,7 @@ on:
     branches: ["main"]
     paths:
       - "docs/**"
-      - ".github/workflows/hugo.yaml"
+      - ".github/workflows/docs-deploy.yaml"
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,16 @@ jobs:
         with:
           hugo-version: "latest"
           extended: true
+
+      # Hugo 0.172+ uses Dart Sass for css.Sass, including extended builds.
+      - name: Setup Dart Sass
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/dart-sass.tar.gz"
+          curl --fail --location --retry 3 "https://github.com/sass/dart-sass/releases/download/1.109.0/dart-sass-1.109.0-linux-x64.tar.gz" --output "$archive"
+          echo "0dfa237edc701f59aaaf2799a649ae7cf8f216b05b15fd52dc980fd2ab2910e8  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/dart-sass" >> "$GITHUB_PATH"
 
       - name: Build
         working-directory: docs

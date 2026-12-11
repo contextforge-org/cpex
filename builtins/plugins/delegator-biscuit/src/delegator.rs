@@ -196,7 +196,7 @@ impl HookHandler<TokenDelegateHook> for BiscuitDelegator {
         // Time-bound check — token unusable past expires_at.
         datalog.push_str(&format!("check if time($t), $t <= {expires_at_unix};"));
 
-        // biscuit-auth 6's `BlockBuilder::code` consumes the
+        // `BlockBuilder::code` consumes the
         // builder and returns a new one on success (or an error if
         // the Datalog source is malformed).
         let builder = match BlockBuilder::new().code(datalog.as_str()) {

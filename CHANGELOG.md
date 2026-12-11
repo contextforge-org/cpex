@@ -37,10 +37,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Make the parity gate propagate Cargo failures on macOS Make 3.81.
+- Install pinned Dart Sass for current Hugo documentation builds and deployment; pin cargo-machete to a version compatible with the Rust toolchain.
 
 ### Security
 
-- Update `ctutils`, `rustls-webpki`, `webpki-roots`, `serde_json` and `url` to patched versions; replace yanked `pin-project-lite` with 0.2.19. The separate Biscuit dependency still resolves vulnerable `crypto-bigint` 0.5.5 (RUSTSEC-2026-0387); the same dependency path retains `curve25519-dalek` 4.1.3 (RUSTSEC-2026-0620). Release audit also reports unmaintained runtime `chrono` and `chrono-tz`; no new advisory waiver is added.
+- Update `ctutils`, `rustls-webpki`, `webpki-roots`, `serde_json` and `url` to patched versions; replace yanked `pin-project-lite` with 0.2.19. Upgrade Biscuit to 7.0.0, resolving `crypto-bigint` RUSTSEC-2026-0387 and `curve25519-dalek` RUSTSEC-2026-0620. Document narrow maintenance exceptions for PPE's unmaintained runtime `chrono` and `chrono-tz`, which have no patched releases; vulnerability advisories remain denied.
 
 ## [0.3.1] - 2026-10-15
 

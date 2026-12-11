@@ -5,7 +5,7 @@
 //
 // End-to-end tests for `BiscuitDelegator` on a `PolicyEngine`. Each
 // test loads a PPE config document through a test-local factory,
-// generates a root keypair in-process, mints an authority-only
+// generates a root signing key in-process, mints an authority-only
 // biscuit (the "inbound"), dispatches `token.delegate`, and verifies
 // that the resulting attenuated biscuit is well-formed: the root key
 // still verifies the chain, and the new delegation block carries the
@@ -14,7 +14,7 @@
 use std::sync::Arc;
 
 use biscuit_auth::{
-    Biscuit, KeyPair,
+    Biscuit, PrivateKey,
     builder::{AuthorizerBuilder, BlockBuilder},
 };
 use chrono::Utc;
@@ -43,14 +43,14 @@ use serde_json::json;
 const KIND: &str = "delegator/biscuit";
 
 struct Roots {
-    keypair: KeyPair,
+    signing_key: PrivateKey,
 }
 
 fn roots() -> &'static Roots {
     use std::sync::OnceLock;
     static ROOTS: OnceLock<Roots> = OnceLock::new();
     ROOTS.get_or_init(|| Roots {
-        keypair: KeyPair::new(),
+        signing_key: PrivateKey::new(),
     })
 }
 
@@ -81,7 +81,7 @@ fn mint_inbound_biscuit(authority_datalog: &str) -> String {
         .expect("authority Datalog parses");
     Biscuit::builder()
         .merge(builder)
-        .build(&roots().keypair)
+        .build(&roots().signing_key)
         .expect("biscuit builds")
         .to_base64()
         .expect("biscuit serializes")
@@ -121,7 +121,7 @@ fn load_engine(yaml: &str) -> Result<Arc<PolicyEngine>, Box<PluginError>> {
 }
 
 async fn build_engine_with(outbound_header: &str, ttl_seconds: u64) -> Arc<PolicyEngine> {
-    let pub_hex = hex::encode(roots().keypair.public().to_bytes());
+    let pub_hex = hex::encode(roots().signing_key.public().to_bytes());
     let engine =
         load_engine(&config_yaml(&pub_hex, outbound_header, ttl_seconds)).expect("config loads");
     engine.initialize().await.expect("engine initializes");
@@ -225,12 +225,12 @@ async fn happy_path_attenuates_biscuit() {
 
     // Verify the chain: the attenuated biscuit must still validate
     // against our root public key.
-    let attenuated = Biscuit::from_base64(&*minted.token, roots().keypair.public())
+    let attenuated = Biscuit::from_base64(&*minted.token, roots().signing_key.public())
         .expect("attenuated biscuit verifies against root");
 
     // The new biscuit should have one more block than the original.
     let original =
-        Biscuit::from_base64(&inbound, roots().keypair.public()).expect("inbound verifies");
+        Biscuit::from_base64(&inbound, roots().signing_key.public()).expect("inbound verifies");
     assert_eq!(attenuated.block_count(), original.block_count() + 1);
 
     // Authorize against the matching operation — should succeed
@@ -281,7 +281,7 @@ async fn attenuated_token_denies_wrong_operation() {
     let final_payload = DelegationPayload::from_pipeline_result(&result).unwrap();
     let minted = final_payload.delegated_token.as_ref().unwrap();
 
-    let attenuated = Biscuit::from_base64(&*minted.token, roots().keypair.public()).unwrap();
+    let attenuated = Biscuit::from_base64(&*minted.token, roots().signing_key.public()).unwrap();
     // Verifier presents `operation("write")` — should fail because
     // our delegation block checks for `operation("read")`.
     let mut authorizer = AuthorizerBuilder::new()
@@ -300,8 +300,8 @@ async fn attenuated_token_denies_wrong_operation() {
 /// trusts → verification fails at parse time → `delegation.token_invalid`.
 #[tokio::test]
 async fn wrong_root_key_rejects() {
-    // Mint with a foreign keypair — NOT the one our delegator trusts.
-    let foreign = KeyPair::new();
+    // Mint with a foreign signing key — NOT the one our delegator trusts.
+    let foreign = PrivateKey::new();
     let foreign_biscuit = Biscuit::builder()
         .merge(BlockBuilder::new().code(r#"right("read");"#).unwrap())
         .build(&foreign)
@@ -403,7 +403,7 @@ async fn delegation_block_caveats_match_config() {
     assert_eq!(minted.outbound_header, "X-AIP-Token");
     assert_eq!(minted.scopes, vec!["read", "write", "audit"]);
 
-    let attenuated = Biscuit::from_base64(&*minted.token, roots().keypair.public()).unwrap();
+    let attenuated = Biscuit::from_base64(&*minted.token, roots().signing_key.public()).unwrap();
     let last = attenuated.block_count() - 1;
     let block = attenuated
         .print_block_source(last)

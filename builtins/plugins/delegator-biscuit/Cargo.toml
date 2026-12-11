@@ -50,10 +50,10 @@ rust-version.workspace = true
 [dependencies]
 ppe = { workspace = true }
 
-# biscuit-auth v6 — current major. Maintained by Clever Cloud +
+# biscuit-auth v7 — current major with the patched RustCrypto stack. Maintained by Clever Cloud +
 # community. Ed25519 + Datalog. No default-features off needed; the
 # default feature set is reasonable (no Tonic/network deps).
-biscuit-auth = "6"
+biscuit-auth = "7"
 
 # `hex` for parsing raw 32-byte Ed25519 public keys from config.
 # biscuit-auth doesn't re-export hex parsing.

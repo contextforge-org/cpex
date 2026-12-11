@@ -41,6 +41,16 @@ jobs:
           hugo-version: "latest"
           extended: true
 
+      # Hugo 0.172+ uses Dart Sass for css.Sass, including extended builds.
+      - name: Setup Dart Sass
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/dart-sass.tar.gz"
+          curl --fail --location --retry 3 "https://github.com/sass/dart-sass/releases/download/1.109.0/dart-sass-1.109.0-linux-x64.tar.gz" --output "$archive"
+          echo "0dfa237edc701f59aaaf2799a649ae7cf8f216b05b15fd52dc980fd2ab2910e8  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/dart-sass" >> "$GITHUB_PATH"
+
       # Build with a root-relative baseURL so the link checker can resolve
       # internal links against the built files rather than the live site.
       - name: Build docs
@@ -65,7 +75,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          for target in demos/main policy/v0.5.0 policy/v0.6.0; do
+          for target in demos/main policy/v0.5.0 policy/v0.6.0 policy/v0.8.0; do
             repo="${target%/*}"
             ref="${target#*/}"
             for attempt in 1 2 3; do
@@ -83,7 +93,7 @@ jobs:
           from pathlib import Path
 
           missing = []
-          for repo, ref in (("demos", "main"), ("policy", "v0.5.0"), ("policy", "v0.6.0")):
+          for repo, ref in (("demos", "main"), ("policy", "v0.5.0"), ("policy", "v0.6.0"), ("policy", "v0.8.0")):
               tree = json.loads((Path(sys.argv[1]) / f"{repo}-{ref}-tree.json").read_text())
               if tree.get("truncated"):
                   raise SystemExit(f"{repo} repository tree was truncated")
