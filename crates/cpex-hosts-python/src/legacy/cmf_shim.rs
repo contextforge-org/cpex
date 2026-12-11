@@ -54,6 +54,7 @@
 //                                          tool namespace
 //   prompt_result     prompt_request_id    kept: correlation only
 //                     prompt_name          sent
+//                     description          sent
 //                     messages             sent (role and text; per-message
 //                                          `schema_version` and `channel` kept)
 //                     content              refuse when non-empty: rendered text
@@ -62,7 +63,8 @@
 //                     error_message        refuse when non-empty: same as content
 //   resource          resource_request_id  sent on post-fetch as `id`, else kept
 //                     uri                  sent
-//                     name, description    kept: descriptive labels
+//                     name, description,   kept: descriptive labels
+//                     title, icons
 //                     resource_type        kept: the URI is the address
 //                     annotations          kept: labels that only restrict
 //                                          downstream, never widen
@@ -248,7 +250,7 @@ impl ShimmedPayload {
     ///
     /// Only the fields the legacy payload carries are written. A modification
     /// the message has nowhere to hold (tool headers, resource metadata, a
-    /// prompt result description, a resource blob) fails closed: dropping it
+    /// a resource blob) fails closed: dropping it
     /// would silently undo what the plugin asked for.
     pub fn apply_modified(&self, modified: Value) -> Result<MessagePayload, HostError> {
         let mut payload = self.original.clone();
@@ -295,6 +297,14 @@ impl ShimmedPayload {
             },
             (Shim::PromptPostFetch, ContentPart::PromptResult { content }) => {
                 let legacy: PromptPostFetchPayload = self.parse(modified)?;
+                content.description = match legacy.result.get("description") {
+                    None => content.description.clone(),
+                    Some(Value::Null) => None,
+                    Some(Value::String(description)) => Some(description.clone()),
+                    Some(_) => {
+                        return Err(self.error("`result.description` must be a string or null"));
+                    },
+                };
                 content.messages = self.messages_from_legacy(legacy.result, &content.messages)?;
                 content.prompt_name = legacy.prompt_id;
             },
@@ -407,12 +417,6 @@ impl ShimmedPayload {
         let Value::Object(result) = result else {
             return Err(self.error("`result` must be an object with a `messages` list"));
         };
-        if result.get("description").is_some_and(|d| !d.is_null()) {
-            return Err(self.error(
-                "the plugin returned a prompt result `description`, which a CMF prompt result \
-                 cannot carry",
-            ));
-        }
         let Some(Value::Array(items)) = result.get("messages") else {
             return Err(self.error("`result.messages` must be a list"));
         };
@@ -657,7 +661,7 @@ pub fn to_legacy(
             to_json(
                 &PromptPostFetchPayload {
                     prompt_id: content.prompt_name.clone(),
-                    result: serde_json::json!({ "messages": messages, "description": null }),
+                    result: serde_json::json!({ "messages": messages, "description": content.description }),
                 },
                 &err,
             )?
@@ -852,6 +856,7 @@ mod tests {
             content: PromptResult {
                 prompt_request_id: "pr-1".into(),
                 prompt_name: "greeting".into(),
+                description: None,
                 messages,
                 content: None,
                 is_error: false,
@@ -865,6 +870,13 @@ mod tests {
             resource_request_id: "res-1".into(),
             uri: "file:///tmp/a.txt".into(),
             name: Some("a".into()),
+            title: Some("Example resource".into()),
+            icons: Some(
+                serde_json::from_value(
+                    json!([{ "src": "https://example.org/icon.png", "sizes": ["32x32"] }]),
+                )
+                .unwrap(),
+            ),
             description: None,
             resource_type: ResourceType::File,
             content: text.map(str::to_string),
@@ -1227,15 +1239,16 @@ mod tests {
     }
 
     #[test]
-    fn prompt_post_invoke_returned_description_fails_closed() {
-        let payload = message_around(prompt_result(vec![]));
+    fn prompt_post_invoke_description_round_trips() {
+        let payload = prompt_result_with(|result| result.description = Some("original".into()));
         let shimmed = to_legacy("cmf.prompt_post_invoke", &payload).unwrap();
-        let err = shimmed
+        assert_eq!(shimmed.json["result"]["description"], "original");
+        let back = shimmed
             .apply_modified(
                 json!({"prompt_id": "greeting", "result": {"messages": [], "description": "x"}}),
             )
-            .unwrap_err();
-        assert_shim_error(err, "cmf.prompt_post_invoke", "description");
+            .unwrap();
+        assert_eq!(part_json(&back)["content"]["description"], "x");
     }
 
     #[test]

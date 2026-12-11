@@ -112,11 +112,11 @@ impl PublicKeySource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use biscuit_auth::KeyPair;
+    use biscuit_auth::PrivateKey;
 
     #[test]
     fn hex_source_resolves() {
-        let kp = KeyPair::new();
+        let kp = PrivateKey::new();
         let pub_hex = hex::encode(kp.public().to_bytes());
         let src = PublicKeySource::Hex { hex: pub_hex };
         assert!(src.resolve().is_ok());
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn config_deserializes() {
-        let kp = KeyPair::new();
+        let kp = PrivateKey::new();
         let pub_hex = hex::encode(kp.public().to_bytes());
         let raw = serde_json::json!({
             "root_public_key": { "kind": "hex", "hex": pub_hex },

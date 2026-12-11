@@ -17,7 +17,7 @@ Upgrading from 0.2.x? Read [Migrating to 0.3]({{< relref "/docs/migration-0.3" >
 cargo add cpex
 ```
 
-`cpex` is a facade over the praxis-policy engine (PPE). It compiles in every bundled builtin: JWT and API-key identity, OAuth delegation, CIBA approval, the Cedar, CEL and OPA decision points, the Valkey session store, the Vault secret provider, and an outbound HTTP transport. There are no feature flags to pick; see [Builtins]({{< relref "/docs/builtins" >}}).
+`cpex` is a facade over the praxis-policy engine (PPE). It compiles in every bundled builtin: JWT, API-key, Basic and Kubernetes identity, OAuth delegation and introspection, HTTP metadata fetching, CIBA approval, the Cedar, CEL, OPA and Kubernetes SAR decision points, the Valkey session store, the Vault secret provider, and an outbound HTTP transport. There are no feature flags to pick; see [Builtins]({{< relref "/docs/builtins" >}}).
 
 ## 2. Register the runtime
 

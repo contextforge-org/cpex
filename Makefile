@@ -144,8 +144,8 @@ lint-fix:
 # crates, so this is not part of the blocking `lint` gate.
 .PHONY: machete
 machete:
-	@command -v cargo-machete >/dev/null 2>&1 || $(CARGO) install cargo-machete --locked
-	@cargo machete || true
+	@command -v cargo-machete >/dev/null 2>&1 || $(CARGO) install cargo-machete --version 0.9.2 --locked
+	@cargo machete crates bindings builtins examples tests/parity/harness || true
 
 # =============================================================================
 # Test
@@ -214,7 +214,8 @@ PARITY_LOG = target/parity-test.log
 parity:
 	@mkdir -p target
 	@echo "🔁 parity against the 0.2.3 snapshots ..."
-	@PARITY_VALKEY_URL="$(PARITY_VALKEY_URL)" \
+	@set -o pipefail; \
+		PARITY_VALKEY_URL="$(PARITY_VALKEY_URL)" \
 		$(CARGO) test -p cpex-parity-harness -- --nocapture 2>&1 | tee $(PARITY_LOG)
 	@if [ -n "$(PARITY_VALKEY_URL)" ] && grep -q 'SKIPPED' $(PARITY_LOG); then \
 		echo "❌ PARITY_VALKEY_URL is set but some parity checks were skipped:"; \
