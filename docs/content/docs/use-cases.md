@@ -19,7 +19,7 @@ The demo realizes the [running scenario]({{< relref "/docs/overview" >}}): one a
 
 ![The Praxis demo topology: a chat agent calls the Praxis gateway over MCP, where the mcp, policy (CPEX), and router filters run in sequence before forwarding to the hr-mcp server; the policy filter is configured by policy.yaml and talks to Keycloak for identity, token exchange, and CIBA, and to Valkey for session taint, while Keycloak pushes CIBA approvals to the auth-channel UI](images/use_cases_topology.png)
 
-The wiring is two files: [`praxis.yaml`](https://github.com/praxis-proxy/demos/blob/main/demos/policy-engine/praxis.yaml) declares the listener and filter chain, and [`policy.yaml`](https://github.com/praxis-proxy/demos/blob/main/demos/policy-engine/policy.yaml) holds everything CPEX: identity plugins, delegators, validators, routes, and the PDP policy. The use cases below are that one config, taken apart.
+The wiring is two files: [`praxis.yaml`](https://github.com/praxis-proxy/demos/blob/main/demos/policy-engine/praxis.yaml) declares the listener and filter chain, and [`policy-cedar.yaml`](https://github.com/praxis-proxy/demos/blob/main/demos/policy-engine/policy-cedar.yaml) holds everything CPEX: identity plugins, delegators, validators, routes, and the PDP policy. The use cases below are that one config, taken apart.
 
 ## Watch it run
 
